@@ -6,7 +6,7 @@ const LINUX_DO_CI = !!process.env.CI && process.platform === 'linux';
 
 // O endereço do lab. O BASE_URL troca ele sem mexer no código, como a versão corrigida que o FlowDesk libera.
 // No GitHub, uma variável que não foi criada chega como texto vazio, e não undefined: por isso o ||, e não o ??
-const ENDERECO_DO_LAB = process.env.BASE_URL || 'https://tsvini.github.io/flowdesk/lab/?corrigido=arredonda,sem-conexao';
+const ENDERECO_DO_LAB = process.env.BASE_URL || 'https://tsvini.github.io/flowdesk/lab/?versao=refatoracao&corrigido=arredonda,sem-conexao';
 
 /**
  * Read environment variables from file.
