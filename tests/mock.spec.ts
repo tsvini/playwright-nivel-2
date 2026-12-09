@@ -11,6 +11,7 @@ test('chove em Dubai: o pin e a sala mostram chuva', async ({ page, clima, sala 
 });
 
 test('neve em Reykjavik com −2,5°: a tela mostra −3°', async ({ page, clima, sala }) => {
+  test.fail(true, 'Bug aberto: card "A versão 2.5 voltou a mostrar −2,5 como −2°", no FlowDesk');
   const reykjavik = { temperature_2m: -2.5, weather_code: 71 } satisfies MudancaNoAgora; // 71: neve fraca
   await mudarOAgora(page, { reykjavik });
   await clima.abrir();

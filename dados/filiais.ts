@@ -42,6 +42,6 @@ export function nomeDaFilial(id: FilialId): string {
   return filial.nome;
 }
 
-export function testIdDaTemperatura(id: FilialId): `temperatura-${FilialId}` {
-  return `temperatura-${id}`;
+export function testIdDaTemperatura(id: FilialId): `temp-${FilialId}` {
+  return `temp-${id}`;
 }

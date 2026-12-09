@@ -19,7 +19,7 @@ export class SalaPage {
     this.cena = page.getByTestId('sala');
     this.caixaDoFlowBot = page.getByTestId('flowbot');
     this.cidade = page.getByTestId('sala-cidade');
-    this.clima = page.getByTestId('sala-clima');
+    this.clima = page.getByTestId('sala-condicao');
     this.selo = page.getByTestId('sala-selo');
     this.voltar = page.getByTestId('voltar-mapa');
     this.ajustarCena = page.getByTestId('ajustar-cena');
