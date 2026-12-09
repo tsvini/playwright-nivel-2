@@ -13,7 +13,7 @@ export class ClimaPage {
   constructor(private readonly page: Page) {
     this.pins = page.getByTestId(/^filial-/);
     this.fonte = page.getByTestId('fonte-dados');
-    this.avisoDaApi = page.getByTestId('aviso-api');
+    this.avisoDaApi = page.getByTestId('aviso-conexao');
     this.mapa = page.getByTestId('mapa');
     this.menu = page.getByTestId('menu');
     this.tabelaDosDias = page.getByTestId('tabela-dos-dias');
