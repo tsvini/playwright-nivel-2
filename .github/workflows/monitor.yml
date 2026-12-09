@@ -39,7 +39,7 @@ jobs:
   # junta o pedaço de cada máquina, publica o relatório e abre uma issue quando o monitor falha
   relatorio:
     if: ${{ !cancelled() }}
-    needs: monitor
+    needs: [check, monitor]
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.65.2-noble
     permissions:
@@ -53,28 +53,35 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
+      # se o check barrou o código, as máquinas nem rodaram e não tem relatório pra juntar
       - uses: actions/download-artifact@v8
+        if: ${{ needs.check.result == 'success' }}
         with:
           pattern: blob-*
           path: todos-os-blobs
           merge-multiple: true
       - run: npx playwright merge-reports --reporter html,json ./todos-os-blobs
+        if: ${{ needs.check.result == 'success' }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: resultado.json
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ needs.check.result == 'success' }}
         with:
           path: playwright-report
       - id: publica
+        if: ${{ needs.check.result == 'success' }}
         uses: actions/deploy-pages@v5
-      - name: Abre uma issue com os testes vermelhos
-        if: ${{ !cancelled() && needs.monitor.result == 'failure' }} # abre mesmo se o Pages falhar
+      - name: Abre uma issue quando o robô falha
+        if: ${{ !cancelled() && (needs.check.result == 'failure' || needs.monitor.result == 'failure') }} # abre mesmo se o Pages falhar
         uses: actions/github-script@v9
         env:
           RELATORIO: ${{ steps.publica.outputs.page_url }}
         with:
           script: |
             const fs = require('node:fs');
-            const resultado = JSON.parse(fs.readFileSync('resultado.json', 'utf8'));
+            // sem o resultado.json, foi o check que barrou o código e as máquinas nem rodaram
+            const rodou = fs.existsSync('resultado.json');
+            const resultado = rodou ? JSON.parse(fs.readFileSync('resultado.json', 'utf8')) : { suites: [] };
             const vermelhos = [];
             const percorre = (suite) => {
               for (const spec of suite.specs ?? []) {
@@ -88,12 +95,15 @@ jobs:
             };
             resultado.suites.forEach(percorre);
             const execucao = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const texto = [`Relatório: ${process.env.RELATORIO}`, `Execução: ${execucao}`, '', ...vermelhos].join('\n');
+            const titulo = rodou ? `Monitor das Filiais: ${vermelhos.length} teste(s) vermelho(s)` : 'Monitor das Filiais: o check barrou o código';
+            const texto = rodou
+              ? [`Relatório: ${process.env.RELATORIO}`, `Execução: ${execucao}`, '', ...vermelhos].join('\n')
+              : [`O check (lint e typecheck) falhou, e o robô nem rodou.`, `Execução: ${execucao}`].join('\n');
             // se já tem uma issue do monitor aberta, comenta nela: numa semana vermelha, seriam 7 issues iguais
             const { data: abertas } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]' });
             const aberta = abertas.find((issue) => issue.title.startsWith('Monitor das Filiais'));
             if (aberta) {
               await github.rest.issues.createComment({ ...context.repo, issue_number: aberta.number, body: `Falhou de novo.\n\n${texto}` });
             } else {
-              await github.rest.issues.create({ ...context.repo, title: `Monitor das Filiais: ${vermelhos.length} teste(s) vermelho(s)`, body: texto });
+              await github.rest.issues.create({ ...context.repo, title: titulo, body: texto });
             }
