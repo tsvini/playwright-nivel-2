@@ -1,0 +1,24 @@
+name: Fotos
+
+on: workflow_dispatch
+
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - name: Compara com as fotos do repositório
+        run: npx playwright test --project=fotos
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: relatorio
+          path: playwright-report/
+      - name: Gera as fotos novas
+        run: npx playwright test --project=fotos --update-snapshots=all
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fotos
+          path: tests/foto.spec.ts-snapshots/
