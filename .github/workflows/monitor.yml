@@ -67,7 +67,7 @@ jobs:
       - id: publica
         uses: actions/deploy-pages@v5
       - name: Abre uma issue com os testes vermelhos
-        if: needs.monitor.result == 'failure'
+        if: ${{ !cancelled() && needs.monitor.result == 'failure' }} # abre mesmo se o Pages falhar
         uses: actions/github-script@v9
         env:
           RELATORIO: ${{ steps.publica.outputs.page_url }}
