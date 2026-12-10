@@ -2,7 +2,8 @@ name: Monitor das Filiais
 
 on:
   schedule:
-    - cron: '0 10 * * *' # 7h em Brasília: o cron do GitHub é em UTC
+    # 7h17 em Brasília: o cron do GitHub é em UTC. Minuto 17, e não 0: o começo da hora é quando o GitHub mais atrasa o agendamento
+    - cron: '17 10 * * *'
   workflow_dispatch: # o botão de rodar agora
 
 jobs:
