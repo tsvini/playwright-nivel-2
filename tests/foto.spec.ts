@@ -6,14 +6,14 @@ import { CINCO_E_CINQUENTA_E_NOVE_EM_BRASILIA, MEIO_DIA_UTC, SEIS_DA_MANHA_EM_BR
 
 test.use({ diaGravado: true });
 
-test('a foto do mapa é a mesma todo dia', { tag: '@visual' }, async ({ page, clima }) => {
+test('a foto do mapa é a mesma todo dia', async ({ page, clima }) => {
   await page.clock.setFixedTime(MEIO_DIA_UTC);
   await page.addInitScript(sorteioSempreIgual);
   await clima.abrir();
   await expect(clima.mapa).toHaveScreenshot('mapa.png');
 });
 
-test('a foto da sala de Londres com a chuva parada no ar', { tag: '@visual' }, async ({ page, clima, sala }) => {
+test('a foto da sala de Londres com a chuva parada no ar', async ({ page, clima, sala }) => {
   await page.clock.install({ time: CINCO_E_CINQUENTA_E_NOVE_EM_BRASILIA });
   await page.clock.pauseAt(SEIS_DA_MANHA_EM_BRASILIA);
   await page.addInitScript(sorteioSempreIgual);

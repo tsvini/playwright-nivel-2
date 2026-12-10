@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures';
 
 test.use({ diaGravado: true });
 
-test('a tabela dos dias, pelo que o leitor de tela ouve', { tag: '@a11y' }, async ({ page, clima }) => {
+test('a tabela dos dias, pelo que o leitor de tela ouve', async ({ page, clima }) => {
   await page.clock.setFixedTime('2026-12-10T12:00:00-03:00'); // quinta-feira, meio-dia em Brasília
   await clima.abrir();
   await expect(clima.tabelaDosDias).toMatchAriaSnapshot(`
@@ -18,7 +18,7 @@ test('a tabela dos dias, pelo que o leitor de tela ouve', { tag: '@a11y' }, asyn
   `);
 });
 
-test('o Ajustar cena só entra no snapshot depois de aberto', { tag: '@a11y' }, async ({ clima, sala }) => {
+test('o Ajustar cena só entra no snapshot depois de aberto', async ({ clima, sala }) => {
   await clima.abrir();
   await clima.pin('londres').click();
   await sala.ajustarCena.click();
