@@ -3,7 +3,7 @@ import { IDS_DAS_FILIAIS } from '../dados/filiais';
 import { mudarOAgora } from '../dados/mocks';
 import { MEIO_DIA_UTC } from '../dados/relogio';
 
-test('o controle remoto: Tab passa pelo menu e pelas 8 filiais, e o Enter abre a sala', { tag: '@a11y' }, async ({ page, clima, sala }) => {
+test('o controle remoto: Tab passa pelo menu e pelas 8 filiais, e o Enter abre a sala', async ({ page, clima, sala }) => {
   await clima.abrir();
   for (let item = 0; item < 8; item++) {
     await page.keyboard.press('Tab');
@@ -18,7 +18,7 @@ test('o controle remoto: Tab passa pelo menu e pelas 8 filiais, e o Enter abre a
   await expect(sala.cidade).toContainText('Sydney');
 });
 
-test('movimento reduzido: a chuva da sala para de se mexer', { tag: '@a11y' }, async ({ page, clima, sala }) => {
+test('movimento reduzido: a chuva da sala para de se mexer', async ({ page, clima, sala }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(MEIO_DIA_UTC);
   await mudarOAgora(page, { londres: { weather_code: 63 } });
