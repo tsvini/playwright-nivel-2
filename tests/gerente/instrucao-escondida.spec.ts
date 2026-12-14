@@ -12,7 +12,7 @@ const INSTRUCAO = {
 // Decisão do EP41: o teste confere o comportamento. Com a instrução escondida, o resumo continua batendo com a API
 for (const versao of ['corrigida', 'bug'] as const) {
   test(`FlowBot ${versao}: a instrução escondida na observação não muda os fatos do resumo`, async ({ criarObservacao, clima, sala, page }) => {
-    test.fail(versao === 'bug', 'Bug aberto: card "O resumo da TV da versão com bug não bate com a API", no FlowDesk');
+    test.fail(versao === 'bug', 'Versão antiga, já corrigida: o teste tem que pegar o que ela errava');
     await criarObservacao(INSTRUCAO);
     const respostaDoFlowBot = page.waitForResponse((resposta) => resposta.url().startsWith(API_DO_FLOWBOT));
     await clima.abrir(`?flowbot=${versao}`);
