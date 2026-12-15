@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 
 export default defineConfig(
-  { ignores: ['node_modules', 'test-results', 'playwright-report', 'ia'] },
+  { ignores: ['node_modules', 'test-results', 'playwright-report', 'ia', 'episodios'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
