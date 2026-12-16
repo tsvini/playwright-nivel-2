@@ -1,0 +1,19 @@
+import { type Locator, type Page } from '@playwright/test';
+
+export class SalaPage {
+  readonly cidade: Locator;
+  readonly clima: Locator;
+  readonly resumoDoFlowBot: Locator;
+  readonly horaDoResumo: Locator;
+  readonly avisoDoFlowBot: Locator;
+  readonly voltar: Locator;
+
+  constructor(page: Page) {
+    this.cidade = page.getByTestId('sala-cidade');
+    this.clima = page.getByTestId('sala-clima');
+    this.resumoDoFlowBot = page.getByTestId('flowbot-resumo');
+    this.horaDoResumo = page.getByTestId('flowbot-hora');
+    this.avisoDoFlowBot = page.getByTestId('flowbot-aviso');
+    this.voltar = page.getByTestId('voltar-mapa');
+  }
+}
