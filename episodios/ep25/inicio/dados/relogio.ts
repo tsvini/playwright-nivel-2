@@ -1,0 +1,21 @@
+import { type FilialId } from './filiais';
+
+// Instantes sempre com o fuso escrito (Z é UTC). Sem ele, o horário vale no fuso de quem roda o teste
+export const MEIO_DIA_UTC = '2026-12-10T12:00:00Z';
+
+// 17h59 em Sydney. Em dezembro Sydney está no horário de verão (UTC+11), então são 6h59 em UTC
+export const SYDNEY_17H59 = '2026-12-10T06:59:00Z';
+
+export type Periodo = 'dia' | 'noite';
+
+// 12h em UTC: 9h em Florianópolis, 21h em Tóquio, 23h em Sydney (horário de verão)
+export const PERIODO_AO_MEIO_DIA_UTC: readonly [FilialId, Periodo][] = [
+  ['floripa', 'dia'],
+  ['nova-york', 'dia'],
+  ['londres', 'dia'],
+  ['reykjavik', 'dia'],
+  ['dubai', 'dia'],
+  ['cingapura', 'noite'],
+  ['toquio', 'noite'],
+  ['sydney', 'noite'],
+];
