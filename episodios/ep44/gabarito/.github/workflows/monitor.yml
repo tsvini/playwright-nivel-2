@@ -1,0 +1,19 @@
+name: Monitor das Filiais
+
+on:
+  schedule:
+    # 7h17 em Brasília: o cron do GitHub é em UTC
+    # minuto 17, e não 0: o começo da hora é quando o GitHub mais atrasa o agendamento
+    - cron: '17 10 * * *'
+  workflow_dispatch: # o botão de rodar agora
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npx playwright test --grep @monitor --project=sem-navegador --project=tela
