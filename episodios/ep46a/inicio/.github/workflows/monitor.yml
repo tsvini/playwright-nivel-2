@@ -1,0 +1,59 @@
+name: Monitor das Filiais
+
+on:
+  schedule:
+    # 7h17 em Brasília: o cron do GitHub é em UTC
+    # minuto 17, e não 0: o começo da hora é quando o GitHub mais atrasa o agendamento
+    - cron: '17 10 * * *'
+  workflow_dispatch: # o botão de rodar agora
+
+jobs:
+  # código com erro de tipo ou de lint para aqui, antes de ligar as 3 máquinas
+  check:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run check
+
+  monitor:
+    needs: check
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    strategy:
+      fail-fast: false # uma máquina vermelha não derruba as outras
+      matrix:
+        maquina: [1, 2, 3]
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npx playwright test --grep @monitor --project=sem-navegador --project=tela --shard=${{ matrix.maquina }}/3 --reporter=blob
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-${{ matrix.maquina }}
+          path: blob-report
+          retention-days: 1
+
+  # junta o pedaço de cada máquina num relatório só
+  relatorio:
+    if: ${{ !cancelled() }}
+    needs: monitor
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-*
+          path: todos-os-blobs
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./todos-os-blobs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: relatorio
+          path: playwright-report
