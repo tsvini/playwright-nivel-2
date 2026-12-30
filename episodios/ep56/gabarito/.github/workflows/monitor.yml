@@ -1,0 +1,126 @@
+name: Monitor das Filiais
+
+on:
+  schedule:
+    # 7h17 em Brasília: o cron do GitHub é em UTC
+    # minuto 17, e não 0: o começo da hora é quando o GitHub mais atrasa o agendamento
+    - cron: '17 10 * * *'
+  workflow_dispatch: # o botão de rodar agora
+
+jobs:
+  # código com erro de tipo ou de lint para aqui, antes de ligar as 3 máquinas
+  check:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run check
+
+  monitor:
+    needs: check
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    strategy:
+      fail-fast: false # uma máquina vermelha não derruba as outras
+      matrix:
+        maquina: [1, 2, 3]
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npx playwright test --grep @monitor --project=sem-navegador --project=tela --shard=${{ matrix.maquina }}/3 --reporter=blob
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-${{ matrix.maquina }}
+          path: blob-report
+          retention-days: 1
+
+  # junta o pedaço de cada máquina num relatório só
+  relatorio:
+    if: ${{ !cancelled() }}
+    # espera o check e as máquinas: o alarme avisa dos dois
+    needs: [check, monitor]
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    # com a lista, o job só tem o que está nela
+    permissions:
+      contents: read # ler o código
+      pages: write # publicar
+      id-token: write # provar pro Pages que quem publica é este workflow
+      issues: write # abrir a issue do alarme
+    # o ambiente de publicação: guarda o endereço do site
+    environment:
+      name: github-pages
+      url: ${{ steps.publica.outputs.page_url }}
+    steps:
+      # com o check vermelho, as máquinas nem rodam: não tem relatório pra juntar
+      - uses: actions/checkout@v7
+        if: ${{ needs.check.result == 'success' }}
+      - run: npm ci
+        if: ${{ needs.check.result == 'success' }}
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.check.result == 'success' }}
+        with:
+          pattern: blob-*
+          path: todos-os-blobs
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html,json ./todos-os-blobs
+        if: ${{ needs.check.result == 'success' }}
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: resultado.json # o resultado de cada teste
+      # empacota a pasta do relatório
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ needs.check.result == 'success' }}
+        with:
+          path: playwright-report
+      # publica
+      - uses: actions/deploy-pages@v5
+        id: publica
+        if: ${{ needs.check.result == 'success' }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ needs.check.result == 'success' }}
+        with:
+          name: relatorio
+          path: playwright-report
+      # o alarme: só quando o check ou as máquinas falham
+      - uses: actions/github-script@v9
+        if: ${{ needs.check.result == 'failure' || needs.monitor.result == 'failure' }}
+        with:
+          script: |
+            const fs = require('fs');
+            const vermelhos = [];
+            // entra em cada grupo de testes, e nos grupos de dentro, juntando os vermelhos
+            function percorre(grupo) {
+              for (const spec of grupo.specs ?? []) {
+                for (const teste of spec.tests) {
+                  if (teste.status === 'unexpected' || teste.status === 'flaky') {
+                    vermelhos.push(`- ${spec.title} (${teste.projectName})`);
+                  }
+                }
+              }
+              for (const dentro of grupo.suites ?? []) percorre(dentro);
+            }
+            if (fs.existsSync('resultado.json')) {
+              JSON.parse(fs.readFileSync('resultado.json', 'utf8')).suites.forEach(percorre);
+            }
+            const { owner, repo } = context.repo;
+            const execucao = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const relatorio = `https://${owner}.github.io/${repo}/`;
+            const checkFalhou = '${{ needs.check.result }}' === 'failure';
+            const corpo = checkFalhou
+              ? `O check barrou o código: as máquinas nem rodaram.\n\nExecução: ${execucao}`
+              : `Testes vermelhos:\n${vermelhos.join('\n')}\n\nRelatório: ${relatorio}\nExecução: ${execucao}`;
+            // se já tem uma issue do robô aberta, só comenta nela
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', creator: 'github-actions[bot]',
+            });
+            const doRobo = abertas.find((issue) => issue.title.startsWith('Monitor das Filiais'));
+            if (doRobo) {
+              const numero = doRobo.number;
+              return github.rest.issues.createComment({ owner, repo, issue_number: numero, body: corpo });
+            }
+            const titulo = `Monitor das Filiais: vermelho em ${new Date().toLocaleDateString('pt-BR')}`;
+            await github.rest.issues.create({ owner, repo, title: titulo, body: corpo });
